@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boka Omprov</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a56db;
+      --primary-dark: #1344b3;
+      --danger: #e02424;
+      --success: #057a55;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --radius: 10px;
+      --shadow: 0 1px 4px rgba(0,0,0,.1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+
+    header h1 { font-size: 1.1rem; font-weight: 700; }
+
+    .tab-bar {
+      display: flex;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,.75);
+      font-size: .9rem;
+      padding: .4rem .85rem;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: color .15s, border-color .15s;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: #fff;
+    }
+
+    .view { display: none; padding: 1.25rem 1rem 2rem; max-width: 640px; margin: 0 auto; }
+    .view.active { display: block; }
+
+    /* ---- CARD ---- */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: .8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: .75rem;
+    }
+
+    /* ---- FORM ---- */
+    .field { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: .875rem;
+      font-weight: 500;
+      margin-bottom: .35rem;
+    }
+
+    select, input[type="date"], input[type="time"], input[type="text"] {
+      width: 100%;
+      padding: .65rem .75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color .15s;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26,86,219,.15);
+    }
+
+    select:disabled, input:disabled { background: #f9fafb; color: var(--muted); }
+
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+    .radio-group { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+    .radio-option {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .radio-option input { display: none; }
+
+    .radio-option label {
+      display: block;
+      text-align: center;
+      padding: .65rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all .15s;
+      margin: 0;
+    }
+
+    .radio-option input:checked + label {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: .85rem;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      margin-top: .5rem;
+    }
+
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .status {
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      font-size: .9rem;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .status.ok  { display: block; background: #d1fae5; color: var(--success); }
+    .status.err { display: block; background: #fde8e8; color: var(--danger); }
+
+    /* ---- OVERVIEW ---- */
+    .filter-bar {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .filter-bar select { flex: 1; min-width: 130px; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-card .num  { font-size: 2rem; font-weight: 700; color: var(--primary); }
+    .stat-card .lbl  { font-size: .78rem; color: var(--muted); margin-top: .2rem; }
+
+    .exam-list { list-style: none; }
+
+    .exam-item {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: .9rem 1rem;
+      margin-bottom: .6rem;
+      border-left: 4px solid var(--primary);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: .25rem .5rem;
+      align-items: start;
+    }
+
+    .exam-item.past { border-left-color: var(--border); opacity: .7; }
+
+    .exam-item .student-name { font-weight: 600; font-size: .95rem; }
+    .exam-item .meta         { font-size: .8rem; color: var(--muted); }
+    .exam-item .badge {
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .2rem .55rem;
+      border-radius: 99px;
+      align-self: start;
+    }
+    .badge-written  { background: #dbeafe; color: #1e40af; }
+    .badge-oral     { background: #fef3c7; color: #92400e; }
+    .badge-upcoming { background: #d1fae5; color: #065f46; }
+    .badge-past     { background: #f3f4f6; color: #6b7280; }
+
+    .freq-badge {
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .2rem .55rem;
+      border-radius: 99px;
+      margin-left: .35rem;
+    }
+    .freq-1  { background: #d1fae5; color: #065f46; }
+    .freq-2  { background: #fef3c7; color: #92400e; }
+    .freq-hi { background: #fde8e8; color: #9b1c1c; }
+
+    .empty { text-align: center; color: var(--muted); padding: 2rem 1rem; font-size: .9rem; }
+
+    .section-label {
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin: 1rem 0 .4rem;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: .4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Boka Omprov</h1>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showView('booking', this)">Boka</button>
+    <button class="tab-btn" onclick="showView('overview', this)">Översikt</button>
+  </div>
+</header>
+
+<!-- ============================================================
+     BOKNINGSVY
+============================================================ -->
+<div id="view-booking" class="view active">
+
+  <div class="card">
+    <div class="card-title">Elev</div>
+
+    <div class="field">
+      <label for="sel-class">Klass</label>
+      <select id="sel-class" onchange="onClassChange()">
+        <option value="">– Laddar klasser –</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-student">Elev</label>
+      <select id="sel-student" disabled onchange="onStudentChange()">
+        <option value="">– Välj klass först –</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Kurs &amp; Område</div>
+
+    <div class="field">
+      <label for="sel-course">Kurs</label>
+      <select id="sel-course" disabled onchange="onCourseChange()">
+        <option value="">– Välj elev först –</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-area">Område</label>
+      <select id="sel-area" disabled onchange="onAreaChange()">
+        <option value="">– Välj kurs först –</option>
+      </select>
+    </div>
+
+    <div class="field" id="area-custom-wrap" style="display:none">
+      <label for="inp-area-custom">Eget område</label>
+      <input type="text" id="inp-area-custom" placeholder="Skriv områdets namn…">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Tid</div>
+
+    <div class="field">
+      <label for="inp-date">Datum</label>
+      <input type="date" id="inp-date">
+    </div>
+
+    <div class="time-row">
+      <div class="field">
+        <label for="inp-start">Starttid</label>
+        <input type="time" id="inp-start">
+      </div>
+      <div class="field">
+        <label for="inp-end">Sluttid</label>
+        <input type="time" id="inp-end">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Typ av omprov</div>
+    <div class="radio-group">
+      <div class="radio-option">
+        <input type="radio" id="r-written" name="examType" value="Skriftligt" checked>
+        <label for="r-written">Skriftligt</label>
+      </div>
+      <div class="radio-option">
+        <input type="radio" id="r-oral" name="examType" value="Muntligt">
+        <label for="r-oral">Muntligt</label>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" id="btn-book" onclick="submitBooking()">Boka omprov</button>
+
+  <div id="booking-status" class="status"></div>
+</div>
+
+<!-- ============================================================
+     ÖVERSIKTSVY
+============================================================ -->
+<div id="view-overview" class="view">
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="num" id="stat-total">–</div><div class="lbl">Totalt bokade</div></div>
+    <div class="stat-card"><div class="num" id="stat-upcoming">–</div><div class="lbl">Kommande</div></div>
+    <div class="stat-card"><div class="num" id="stat-past">–</div><div class="lbl">Genomförda</div></div>
+  </div>
+
+  <div class="filter-bar">
+    <select id="filter-class" onchange="renderOverview()">
+      <option value="">Alla klasser</option>
+    </select>
+    <select id="filter-student" onchange="renderOverview()">
+      <option value="">Alla elever</option>
+    </select>
+    <select id="filter-when" onchange="renderOverview()">
+      <option value="">Kommande &amp; passerade</option>
+      <option value="upcoming">Bara kommande</option>
+      <option value="past">Bara passerade</option>
+    </select>
+  </div>
+
+  <div id="overview-content"><div class="empty">Laddar data…</div></div>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+let allStudents = {};   // { className: [{name, email}] }
+let allBookings = [];
+let studentEmailMap = {};  // { "Namn": "email" }
+
+// ============================================================
+//  INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-date').value = today;
+
+  google.script.run
+    .withSuccessHandler(classes => {
+      const sel = document.getElementById('sel-class');
+      sel.innerHTML = '<option value="">– Välj klass –</option>' +
+        classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    })
+    .withFailureHandler(err => showStatus('err', 'Kunde inte hämta klasser: ' + err.message))
+    .getClasses();
+
+  google.script.run
+    .withSuccessHandler(courses => {
+      const sel = document.getElementById('sel-course');
+      sel.innerHTML = '<option value="">– Välj kurs –</option>' +
+        courses.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    })
+    .getCourses();
+});
+
+// ============================================================
+//  BOKNING – händelsehanterare
+// ============================================================
+function onClassChange() {
+  const className = document.getElementById('sel-class').value;
+  const selStudent = document.getElementById('sel-student');
+
+  selStudent.innerHTML = '<option value="">– Hämtar elever… –</option>';
+  selStudent.disabled = true;
+
+  if (!className) return;
+
+  if (allStudents[className]) {
+    populateStudents(className);
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(students => {
+      allStudents[className] = students;
+      students.forEach(s => { studentEmailMap[s.name] = s.email; });
+      populateStudents(className);
+    })
+    .withFailureHandler(err => showStatus('err', err.message))
+    .getStudentsByClass(className);
+}
+
+function populateStudents(className) {
+  const sel = document.getElementById('sel-student');
+  const students = allStudents[className] || [];
+  sel.innerHTML = '<option value="">– Välj elev –</option>' +
+    students.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+  sel.disabled = false;
+}
+
+function onStudentChange() {
+  const selCourse = document.getElementById('sel-course');
+  selCourse.disabled = !document.getElementById('sel-student').value;
+  document.getElementById('sel-area').disabled = true;
+  document.getElementById('sel-area').innerHTML = '<option value="">– Välj kurs först –</option>';
+  document.getElementById('area-custom-wrap').style.display = 'none';
+}
+
+function onCourseChange() {
+  const course = document.getElementById('sel-course').value;
+  const selArea = document.getElementById('sel-area');
+  selArea.innerHTML = '<option value="">– Hämtar områden… –</option>';
+  selArea.disabled = true;
+  document.getElementById('area-custom-wrap').style.display = 'none';
+
+  if (!course) return;
+
+  google.script.run
+    .withSuccessHandler(areas => {
+      selArea.innerHTML = '<option value="">– Välj område –</option>' +
+        areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('') +
+        '<option value="__custom__">Skriv eget…</option>';
+      selArea.disabled = false;
+    })
+    .withFailureHandler(err => showStatus('err', err.message))
+    .getAreasByCourse(course);
+}
+
+function onAreaChange() {
+  const val = document.getElementById('sel-area').value;
+  document.getElementById('area-custom-wrap').style.display =
+    val === '__custom__' ? 'block' : 'none';
+}
+
+// ============================================================
+//  SKICKA BOKNING
+// ============================================================
+function submitBooking() {
+  const className    = document.getElementById('sel-class').value;
+  const studentName  = document.getElementById('sel-student').value;
+  const course       = document.getElementById('sel-course').value;
+  const areaSelect   = document.getElementById('sel-area').value;
+  const areaCustom   = document.getElementById('inp-area-custom').value.trim();
+  const area         = areaSelect === '__custom__' ? areaCustom : areaSelect;
+  const date         = document.getElementById('inp-date').value;
+  const startTime    = document.getElementById('inp-start').value;
+  const endTime      = document.getElementById('inp-end').value;
+  const examType     = document.querySelector('input[name="examType"]:checked').value;
+  const studentEmail = studentEmailMap[studentName] || '';
+
+  if (!className || !studentName || !course || !area || !date || !startTime || !endTime) {
+    showStatus('err', 'Fyll i alla fält innan du bokar.');
+    return;
+  }
+  if (startTime >= endTime) {
+    showStatus('err', 'Sluttiden måste vara efter starttiden.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-book');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Bokar…';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.textContent = 'Boka omprov';
+      if (res.success) {
+        showStatus('ok', `✓ Omprov bokat för ${studentName} – ${date} kl. ${startTime}–${endTime}`);
+        resetForm();
+      } else {
+        showStatus('err', 'Fel: ' + res.error);
+      }
+    })
+    .withFailureHandler(err => {
+      btn.disabled = false;
+      btn.textContent = 'Boka omprov';
+      showStatus('err', 'Serverfel: ' + err.message);
+    })
+    .bookExam({ className, studentName, studentEmail, course, area, date, startTime, endTime, examType });
+}
+
+function resetForm() {
+  document.getElementById('sel-student').value = '';
+  document.getElementById('sel-course').disabled = true;
+  document.getElementById('sel-area').innerHTML = '<option value="">– Välj kurs först –</option>';
+  document.getElementById('sel-area').disabled = true;
+  document.getElementById('inp-area-custom').value = '';
+  document.getElementById('area-custom-wrap').style.display = 'none';
+  document.getElementById('inp-start').value = '';
+  document.getElementById('inp-end').value = '';
+}
+
+function showStatus(type, msg) {
+  const el = document.getElementById('booking-status');
+  el.className = 'status ' + type;
+  el.textContent = msg;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ============================================================
+//  ÖVERSIKT
+// ============================================================
+function loadOverview() {
+  google.script.run
+    .withSuccessHandler(bookings => {
+      allBookings = bookings;
+      buildOverviewFilters(bookings);
+      renderOverview();
+    })
+    .withFailureHandler(err => {
+      document.getElementById('overview-content').innerHTML =
+        `<div class="empty">Kunde inte hämta data: ${esc(err.message)}</div>`;
+    })
+    .getOverview();
+}
+
+function buildOverviewFilters(bookings) {
+  const classes  = [...new Set(bookings.map(b => b.className).filter(Boolean))].sort();
+  const selClass = document.getElementById('filter-class');
+  selClass.innerHTML = '<option value="">Alla klasser</option>' +
+    classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+
+function renderOverview() {
+  const now         = new Date();
+  const filterClass = document.getElementById('filter-class').value;
+  const filterStud  = document.getElementById('filter-student').value;
+  const filterWhen  = document.getElementById('filter-when').value;
+
+  // Update student filter based on class filter
+  const selStud = document.getElementById('filter-student');
+  const students = [...new Set(
+    allBookings
+      .filter(b => !filterClass || b.className === filterClass)
+      .map(b => b.studentName)
+  )].sort((a, b) => a.localeCompare(b, 'sv'));
+  selStud.innerHTML = '<option value="">Alla elever</option>' +
+    students.map(s => `<option value="${esc(s)}" ${s === filterStud ? 'selected' : ''}>${esc(s)}</option>`).join('');
+
+  let filtered = allBookings.filter(b => {
+    if (filterClass && b.className !== filterClass) return false;
+    if (filterStud  && b.studentName !== filterStud) return false;
+    if (filterWhen === 'upcoming' && new Date(b.start) <= now) return false;
+    if (filterWhen === 'past'     && new Date(b.start) >  now) return false;
+    return true;
+  });
+
+  // Sort: upcoming first (ascending), then past (descending)
+  filtered.sort((a, b) => {
+    const aUp = new Date(a.start) > now;
+    const bUp = new Date(b.start) > now;
+    if (aUp !== bUp) return aUp ? -1 : 1;
+    return aUp
+      ? new Date(a.start) - new Date(b.start)
+      : new Date(b.start) - new Date(a.start);
+  });
+
+  // Stats (on full dataset, ignore filters for totals)
+  const allUpcoming = allBookings.filter(b => new Date(b.start) > now).length;
+  const allPast     = allBookings.length - allUpcoming;
+  document.getElementById('stat-total').textContent    = allBookings.length;
+  document.getElementById('stat-upcoming').textContent = allUpcoming;
+  document.getElementById('stat-past').textContent     = allPast;
+
+  // Frequency map: count total omprov per student (full dataset)
+  const freqMap = {};
+  allBookings.forEach(b => { freqMap[b.studentName] = (freqMap[b.studentName] || 0) + 1; });
+
+  // Group into upcoming / past
+  const upcoming = filtered.filter(b => new Date(b.start) > now);
+  const past     = filtered.filter(b => new Date(b.start) <= now);
+
+  const content = document.getElementById('overview-content');
+  if (!filtered.length) {
+    content.innerHTML = '<div class="empty">Inga omprov matchade filtret.</div>';
+    return;
+  }
+
+  let html = '';
+  if (upcoming.length) {
+    html += '<div class="section-label">Kommande</div><ul class="exam-list">' +
+      upcoming.map(b => examCard(b, freqMap, false)).join('') + '</ul>';
+  }
+  if (past.length) {
+    html += '<div class="section-label">Genomförda</div><ul class="exam-list">' +
+      past.map(b => examCard(b, freqMap, true)).join('') + '</ul>';
+  }
+  content.innerHTML = html;
+}
+
+function examCard(b, freqMap, isPast) {
+  const start    = new Date(b.start);
+  const end      = new Date(b.end);
+  const dateStr  = start.toLocaleDateString('sv-SE', { weekday:'short', day:'numeric', month:'short' });
+  const timeStr  = `${pad(start.getHours())}:${pad(start.getMinutes())}–${pad(end.getHours())}:${pad(end.getMinutes())}`;
+  const count    = freqMap[b.studentName] || 1;
+  const freqCls  = count >= 3 ? 'freq-hi' : count === 2 ? 'freq-2' : 'freq-1';
+  const typeBadge = b.examType === 'Muntligt' ? 'badge-oral' : 'badge-written';
+  const whenBadge = isPast ? 'badge-past' : 'badge-upcoming';
+
+  return `
+  <li class="exam-item ${isPast ? 'past' : ''}">
+    <div>
+      <span class="student-name">${esc(b.studentName)}</span>
+      <span class="freq-badge ${freqCls}">${count}×</span>
+      <div class="meta">${esc(b.className)} · ${esc(b.course)}</div>
+      <div class="meta">${esc(b.area)}</div>
+      <div class="meta">${dateStr} · ${timeStr}</div>
+    </div>
+    <div>
+      <span class="badge ${typeBadge}">${esc(b.examType)}</span><br>
+      <span class="badge ${whenBadge}" style="margin-top:.3rem;display:inline-block">${isPast ? 'Genomfört' : 'Kommande'}</span>
+    </div>
+  </li>`;
+}
+
+// ============================================================
+//  VY-HANTERING
+// ============================================================
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+
+  if (name === 'overview') loadOverview();
+}
+
+// ============================================================
+//  HJÄLPFUNKTIONER
+// ============================================================
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+</script>
+</body>
+</html>
